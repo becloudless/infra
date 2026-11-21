@@ -1,0 +1,14 @@
+# sops
+.decrypted~*
+
+# terraform
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate*
+errored.tfstate
+
+# kube
+.kube/
+
+# nix
+nixos/result

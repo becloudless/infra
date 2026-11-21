@@ -1,0 +1,33 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: app-bcl
+  namespace: bcl
+spec:
+  interval: 10m
+  timeout: 10m
+  serviceAccountName: flux-bcl
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
+  chart:
+    spec:
+      chart: ./kube/charts/app-bcl
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: bcl
+  values:
+    config:
+      domain: bcl.tf
+
+      scaling: # single node cluster
+        replicas: 1
+        dbReplicas: 1
+
+    resources:
+      fluxGitRepositories:
+        bcl:
+          ref:
+            branch: develop

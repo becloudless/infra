@@ -1,0 +1,14 @@
+### Generate a new key
+# create public/private ssh key:               ssh-keygen -t ed25519 -f ./ed25519
+# create private age key from ssh key:         nix-shell -p ssh-to-age --run 'ssh-to-age -private-key -i ssh_host_ed25519_key'
+# create public age key from ssh public key:   nix-shell -p ssh-to-age --run 'cat ./ed25519.pub | ssh-to-age'
+# encode secret in place:                      nix-shell -p sops --run 'sops -e -i XXXX.secrets.yaml'
+# create public key from private key:          ssh-keygen -f ed25519 -y
+keys:
+  - &n0rad      age1gzscll8gj2sefp37v50yt7ae8pjs28trf4aupekfz7zqvwn4xgqswtgg2f
+  - &group-bcl  age16r6hp96vkzqed3rd3vq760m5eu62dgt6zy62d86g9sw9alkq0dgsc2jdnd
+
+creation_rules:
+  - path_regex: nixos/modules/nixos/groups/bcl/default.secrets.yaml
+    key_groups:
+      - age: [*n0rad, *group-bcl]
