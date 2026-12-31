@@ -59,6 +59,15 @@ spec:
       backup-restore: # TODO needs a backup target (`values.target`), without it the restore of the apps can not run
         enabled: false
 
+      vpa:
+        values:
+          resources:
+            fluxHelmReleases: # both need app-prometheus, not enabled here
+              vpa-monitoring:
+                enabled: false
+              vpa-prometheus:
+                enabled: false
+
       kured:
         values:
           resources:
@@ -70,6 +79,10 @@ spec:
         values:
           resources:
             fluxHelmReleases:
+              cilium:
+                values:
+                  gatewayAPI:
+                    enableProxyProtocol: true # every client comes through the pod of the app edge, which sends the PROXY header
               cilium-post:
                 values:
                   resources:
@@ -78,7 +91,7 @@ spec:
                         addresses:
                           main:
                             type: IPAddress
-                            value: 192.168.61.0
+                            value: 192.168.61.1 # used by nobody: 192.168.61.0 is the one of the app edge, which every client goes through
                     ciliumLoadBalancerIPPools:
                       services:
                         fullNameOverride: services
@@ -103,16 +116,48 @@ spec:
                                 peerConfigRef:
                                   name: bgp-peer-config
 
+      # no mail server in this cluster (mailu): the notifications of authelia go to a file in its pod. The Secret `authelia-mailu` stays mounted
+      # by the chart: a generated one replaces the password copied from mailu
+      authelia:
+        values:
+          resources:
+            fluxHelmReleases:
+              authelia-pre:
+                values:
+                  resources:
+                    serviceAccounts:
+                      mailu-reader:
+                        enabled: false
+                    secretStores:
+                      mailu:
+                        enabled: false
+                    externalSecrets:
+                      authelia-mailu:
+                        enabled: false
+                    stringSecrets:
+                      authelia-mailu:
+                        fields:
+                          password:
+                            fieldName: password
+              authelia:
+                values:
+                  configMap:
+                    notifier:
+                      filesystem:
+                        enabled: true
+                      smtp:
+                        enabled: false
+
       forgejo:
         enabled: true
 
       # the public entry point: the VPS edge2 (lmr infra, `bcl.edge.destinations.bcl`, every name of bcl.tf) dials nothing, this pod dials it
       # with WireGuard. Its key: the Secret `edge-wireguard` (`edge/wireguard.secret.yaml`), public key 4nlZAPcuzUaBYc9Hq9B52NP6C8UxotSBfbU9HlQnNiQ=.
-      # Next steps (see the header of the chart app-edge): move the Gateway `shared` to another address, set the Cilium value
-      # `gatewayAPI.enableProxyProtocol: true`, then `loadBalancerIP: 192.168.61.0` here
+      # It takes the LAN address of the Gateway (the clients of the LAN and the pods come through it too), see the header of the chart app-edge
       edge:
         enabled: true
         values:
+          loadBalancerIP: 192.168.61.0
           tunnel:
             address: 10.99.0.253 # one per cluster on the edge nodes (`bcl.edge.destinations.bcl.address`)
           nodes:
