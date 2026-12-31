@@ -31,3 +31,72 @@ spec:
         bcl:
           ref:
             branch: develop
+
+    appsGroups:
+      cluster: # forgejo needs cert-manager, cnpg, longhorn, external-secrets, authelia and the gateway
+        enabled: true
+
+    apps:
+      backup-restore: # TODO needs a backup target (`values.target`), without it the restore of the apps can not run
+        enabled: false
+
+      kured:
+        values:
+          resources:
+            fluxHelmReleases:
+              kured-monitoring: # needs the CRDs of app-prometheus, not enabled here
+                enabled: false
+
+      cilium:
+        values:
+          resources:
+            fluxHelmReleases:
+              cilium-post:
+                values:
+                  resources:
+                    gateways:
+                      shared:
+                        addresses:
+                          main:
+                            type: IPAddress
+                            value: 192.168.61.0
+                    ciliumLoadBalancerIPPools:
+                      services:
+                        fullNameOverride: services
+                        blocks:
+                          main:
+                            cidr: 192.168.61.0/24
+                    ciliumBGPClusterConfigs:
+                      bgp-cluster-config:
+                        fullNameOverride: bgp-cluster-config
+                        nodeSelector:
+                          matchLabels:
+                            node-role.kubernetes.io/control-plane: ""
+                        bgpInstances:
+                          cilium:
+                            name: cilium
+                            localASN: 65060
+                            peers:
+                              router:
+                                name: router
+                                peerASN: 65000
+                                peerAddress: 192.168.60.254
+                                peerConfigRef:
+                                  name: bgp-peer-config
+
+      forgejo:
+        enabled: true
+
+      # the public entry point: the VPS edge2 (lmr infra, `bcl.edge.destinations.bcl`, every name of bcl.tf) dials nothing, this pod dials it
+      # with WireGuard. Its key: the Secret `edge-wireguard` (`edge/wireguard.secret.yaml`), public key 4nlZAPcuzUaBYc9Hq9B52NP6C8UxotSBfbU9HlQnNiQ=.
+      # Next steps (see the header of the chart app-edge): move the Gateway `shared` to another address, set the Cilium value
+      # `gatewayAPI.enableProxyProtocol: true`, then `loadBalancerIP: 192.168.61.0` here
+      edge:
+        enabled: true
+        values:
+          tunnel:
+            address: 10.99.0.253 # one per cluster on the edge nodes (`bcl.edge.destinations.bcl.address`)
+          nodes:
+            edge2:
+              address: 5.222.99.117
+              publicKey: "bzCNpRBuDeZqOr4qa58RlzFIgo2Lu1CIedga8EfJhFM=" # derived from the SSH host key of edge2 (`wg show wg-edge public-key` on it)

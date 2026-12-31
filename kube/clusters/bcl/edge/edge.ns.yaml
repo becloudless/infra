@@ -1,0 +1,6 @@
+# The namespace of the app `edge` (bcl/bcl.hr.yaml), created here because its Secret `edge-wireguard` is applied by this Kustomization, before
+# the app exists: without it the dry-run of the whole Kustomization fails ("namespaces edge not found") and nothing is applied, the app included.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: edge

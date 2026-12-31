@@ -4,7 +4,6 @@
     domain = "bcl.tf";
     git = {
       publicKey = "ssh-ed25519 TODO-host-key-of-forgejo.bcl.tf";
-      repository = "git@forgejo.bcl.tf:bcl/infra.git";
     };
     admins = {
       n0rad = {

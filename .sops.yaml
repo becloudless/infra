@@ -7,8 +7,15 @@
 keys:
   - &n0rad      age1gzscll8gj2sefp37v50yt7ae8pjs28trf4aupekfz7zqvwn4xgqswtgg2f
   - &group-bcl  age16r6hp96vkzqed3rd3vq760m5eu62dgt6zy62d86g9sw9alkq0dgsc2jdnd
+  # the key of Flux in the cluster bcl, set by `bcl kube sops-sync` from kube/clusters/bcl (a placeholder without private key until then)
+  - &flux       age1qf2dcz9aqlq6jtdkqcrnurf6cpz30pu33x9m7hfrce0ucaj9cc3sszjke0
 
 creation_rules:
+  - path_regex: kube/clusters/bcl/.*
+    encrypted_regex: '^(data|stringData)$'
+    key_groups:
+      - age: [*n0rad, *flux]
+
   - path_regex: nixos/modules/nixos/groups/bcl/default.secrets.yaml
     key_groups:
       - age: [*n0rad, *group-bcl]
