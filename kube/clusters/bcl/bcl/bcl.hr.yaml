@@ -150,8 +150,8 @@ spec:
           nodes:
             edge2:
               address: 5.222.99.117
-              publicKey: "bzCNpRBuDeZqOr4qa58RlzFIgo2Lu1CIedga8EfJhFM=" # derived from the SSH host key of edge2 (`wg show wg-edge public-key` on it)
-          tcp: # the ports of `bcl.edge.destinations.bcl.tcpPorts` of edge2
+              publicKey: "O4T5kRnd3O/l9YDkc+8ZjuRlu5ELKtwn4at2/0Ss6nM=" # derived from the SSH host key and the hostname of edge2 (`wg show wg-edge public-key` on it)
+          tcp: # the ports of `bcl.edge.destinations.bcl` of edge2: its `mail` (25, 465, 993, shared with other clusters) and its `tcpPorts` (4190)
             smtp: {port: 25, backend: mailu-front-ext.mailu.svc.cluster.local:25}
             submissions: {port: 465, backend: mailu-front-ext.mailu.svc.cluster.local:465}
             imaps: {port: 993, backend: mailu-front-ext.mailu.svc.cluster.local:993}
