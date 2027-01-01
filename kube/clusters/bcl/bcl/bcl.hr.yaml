@@ -127,7 +127,7 @@ spec:
       forgejo-runner:
         enabled: true
 
-      # the mails of bcl.tf: received on the ports of edge2 (`tcp` of edge), sent by the relay of edge2 (from its address, the one of the MX)
+      # the mails of bcl.tf: received on the ports of the edge nodes (`tcp` of edge, MX edge.lhl.tf), sent by their relays in turn (from their addresses, in the SPF `a:mail.bcl.tf`)
       mailu:
         enabled: true
         values:
@@ -138,7 +138,7 @@ spec:
                   externalRelay:
                     host: "[edge-relay.edge.svc.cluster.local]:2525" # the full name: postfix resolves with DNSSEC, without the search domains
 
-      # the public entry point: the VPS edge2 (lmr lhl, `bcl.edge.destinations.bcl`, every name of bcl.tf) dials nothing, this pod dials it
+      # the public entry point: the edge nodes of lhl.tf (edge.lhl.tf, `bcl.edge.destinations.bcl`, every name of bcl.tf) dial nothing, this pod dials them
       # with WireGuard. Its key: the Secret `edge-wireguard` (`edge/wireguard.secret.yaml`), public key 4nlZAPcuzUaBYc9Hq9B52NP6C8UxotSBfbU9HlQnNiQ=.
       # It takes the LAN address of the Gateway (the clients of the LAN and the pods come through it too), see the header of the chart app-edge
       edge:
@@ -147,11 +147,14 @@ spec:
           loadBalancerIP: 192.168.61.0
           tunnel:
             address: 10.99.0.253 # one per cluster on the edge nodes (`bcl.edge.destinations.bcl.address`)
-          nodes:
+          nodes: # every edge node of lhl.tf (the addresses of edge.lhl.tf), shared with other clusters: a client sent to a node not listed here fails
             edge2:
-              address: 5.222.99.117
-              publicKey: "O4T5kRnd3O/l9YDkc+8ZjuRlu5ELKtwn4at2/0Ss6nM=" # derived from the SSH host key and the hostname of edge2 (`wg show wg-edge public-key` on it)
-          tcp: # the ports of `bcl.edge.destinations.bcl` of edge2: its `mail` (25, 465, 993, shared with other clusters) and its `tcpPorts` (4190)
+              address: edge2.edge.lhl.tf
+              publicKey: "O4T5kRnd3O/l9YDkc+8ZjuRlu5ELKtwn4at2/0Ss6nM=" # derived from the SSH host key of the group `edge` of lhl and the hostname (`wg show wg-edge public-key` on it)
+            edge3:
+              address: edge3.edge.lhl.tf
+              publicKey: "s93Z9PdY7ep/bRTB69/Uw46H9uibGPJxqdXuNdvqNCg=" # derived from the SSH host key of the group `edge` of lhl and the hostname (`wg show wg-edge public-key` on it)
+          tcp: # the ports of `bcl.edge.destinations.bcl` of the edge nodes: its `mail` (25, 465, 993, shared with other clusters) and its `tcpPorts` (4190)
             smtp: {port: 25, backend: mailu-front-ext.mailu.svc.cluster.local:25}
             submissions: {port: 465, backend: mailu-front-ext.mailu.svc.cluster.local:465}
             imaps: {port: 993, backend: mailu-front-ext.mailu.svc.cluster.local:993}
