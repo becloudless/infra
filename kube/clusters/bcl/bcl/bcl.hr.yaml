@@ -107,23 +107,6 @@ spec:
                         blocks:
                           main:
                             cidr: 192.168.61.0/24
-                    ciliumBGPClusterConfigs:
-                      bgp-cluster-config:
-                        fullNameOverride: bgp-cluster-config
-                        nodeSelector:
-                          matchLabels:
-                            node-role.kubernetes.io/control-plane: ""
-                        bgpInstances:
-                          cilium:
-                            name: cilium
-                            localASN: 65060
-                            peers:
-                              router:
-                                name: router
-                                peerASN: 65000
-                                peerAddress: 192.168.60.254
-                                peerConfigRef:
-                                  name: bgp-peer-config
 
       forgejo:
         enabled: true
