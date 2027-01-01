@@ -16,6 +16,10 @@ creation_rules:
     key_groups:
       - age: [*n0rad, *flux]
 
+  - path_regex: terraform/.*
+    key_groups:
+      - age: [*n0rad]
+
   - path_regex: nixos/modules/nixos/groups/bcl/default.secrets.yaml
     key_groups:
       - age: [*n0rad, *group-bcl]
