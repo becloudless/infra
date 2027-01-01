@@ -67,8 +67,15 @@ spec:
         enabled: true
 
     apps:
-      backup-restore: # TODO needs a backup target (`values.target`), without it the restore of the apps can not run
-        enabled: false
+      # the Longhorn backups and the secrets of the apps, encrypted, on backup-hot1 (lmr infra, SFTP user `bcl` of its role `backup`) through
+      # the TLS SSH gateway of the lmr router (hairpin of vlan60); the key and the crypt passwords: backup-restore/sftp-gateway.secret.yaml
+      backup-restore:
+        enabled: true
+        values:
+          target:
+            url: sftp+tls://bcl@backup-hot1.lar.lmr.tf:422/backup
+            hostKeys:
+              - backup-hot1.lar.lmr.tf ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqzMzwoNe1lulCw2vkcahrnkJ4uvSDWi0pINdZ7zrcI
 
       vpa:
         values:

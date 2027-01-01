@@ -1,0 +1,6 @@
+# The namespace of the app `backup-restore` (bcl/bcl.hr.yaml), created here because its Secret `sftp-gateway` is applied by this Kustomization,
+# before the app exists: without it the dry-run of the whole Kustomization fails ("namespaces backup-restore not found") and nothing is applied.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backup-restore
