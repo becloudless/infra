@@ -26,6 +26,15 @@ spec:
         replicas: 1
         dbReplicas: 1
 
+      # the users of lldap (without `admin` and `authelia`, created by the chart), the passwords stay in lldap
+      lldapUsers:
+        n0rad:
+          displayName: n0rad
+          email: n0rad@bcl.tf
+          groups: [role_user]
+          apps: all # the login (`app_<id>`) of every app
+          su: all # may elevate to the admin (`adm_<id>`, app-su) of every app with `su`
+
     resources:
       fluxGitRepositories:
         bcl:
@@ -116,40 +125,19 @@ spec:
                                 peerConfigRef:
                                   name: bgp-peer-config
 
-      # no mail server in this cluster (mailu): the notifications of authelia go to a file in its pod. The Secret `authelia-mailu` stays mounted
-      # by the chart: a generated one replaces the password copied from mailu
-      authelia:
+      forgejo:
+        enabled: true
+
+      # the mails of bcl.tf: received on the ports of edge2 (`tcp` of edge), sent by the relay of edge2 (from its address, the one of the MX)
+      mailu:
+        enabled: true
         values:
           resources:
             fluxHelmReleases:
-              authelia-pre:
+              mailu:
                 values:
-                  resources:
-                    serviceAccounts:
-                      mailu-reader:
-                        enabled: false
-                    secretStores:
-                      mailu:
-                        enabled: false
-                    externalSecrets:
-                      authelia-mailu:
-                        enabled: false
-                    stringSecrets:
-                      authelia-mailu:
-                        fields:
-                          password:
-                            fieldName: password
-              authelia:
-                values:
-                  configMap:
-                    notifier:
-                      filesystem:
-                        enabled: true
-                      smtp:
-                        enabled: false
-
-      forgejo:
-        enabled: true
+                  externalRelay:
+                    host: "[edge-relay.edge.svc.cluster.local]:2525" # the full name: postfix resolves with DNSSEC, without the search domains
 
       # the public entry point: the VPS edge2 (lmr infra, `bcl.edge.destinations.bcl`, every name of bcl.tf) dials nothing, this pod dials it
       # with WireGuard. Its key: the Secret `edge-wireguard` (`edge/wireguard.secret.yaml`), public key 4nlZAPcuzUaBYc9Hq9B52NP6C8UxotSBfbU9HlQnNiQ=.
@@ -164,3 +152,8 @@ spec:
             edge2:
               address: 5.222.99.117
               publicKey: "bzCNpRBuDeZqOr4qa58RlzFIgo2Lu1CIedga8EfJhFM=" # derived from the SSH host key of edge2 (`wg show wg-edge public-key` on it)
+          tcp: # the ports of `bcl.edge.destinations.bcl.tcpPorts` of edge2
+            smtp: {port: 25, backend: mailu-front-ext.mailu.svc.cluster.local:25}
+            submissions: {port: 465, backend: mailu-front-ext.mailu.svc.cluster.local:465}
+            imaps: {port: 993, backend: mailu-front-ext.mailu.svc.cluster.local:993}
+            managesieve: {port: 4190, backend: mailu-front-ext.mailu.svc.cluster.local:4190}
