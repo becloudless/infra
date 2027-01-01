@@ -67,15 +67,15 @@ spec:
         enabled: true
 
     apps:
-      # the Longhorn backups and the secrets of the apps, encrypted, on backup-hot1 (lmr infra, SFTP user `bcl` of its role `backup`) through
+      # the Longhorn backups and the secrets of the apps, encrypted, on backup-hot1 (lmr lhl, SFTP user `bcl` of its role `backup`) through
       # the TLS SSH gateway of the lmr router (hairpin of vlan60); the key and the crypt passwords: backup-restore/sftp-gateway.secret.yaml
       backup-restore:
         enabled: true
         values:
           target:
-            url: sftp+tls://bcl@backup-hot1.lar.lmr.tf:422/backup
+            url: sftp+tls://bcl@backup-hot1.lar.lhl.tf:422/backup
             hostKeys:
-              - backup-hot1.lar.lmr.tf ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqzMzwoNe1lulCw2vkcahrnkJ4uvSDWi0pINdZ7zrcI
+              - backup-hot1.lar.lhl.tf ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqzMzwoNe1lulCw2vkcahrnkJ4uvSDWi0pINdZ7zrcI
 
       vpa:
         values:
@@ -138,7 +138,7 @@ spec:
                   externalRelay:
                     host: "[edge-relay.edge.svc.cluster.local]:2525" # the full name: postfix resolves with DNSSEC, without the search domains
 
-      # the public entry point: the VPS edge2 (lmr infra, `bcl.edge.destinations.bcl`, every name of bcl.tf) dials nothing, this pod dials it
+      # the public entry point: the VPS edge2 (lmr lhl, `bcl.edge.destinations.bcl`, every name of bcl.tf) dials nothing, this pod dials it
       # with WireGuard. Its key: the Secret `edge-wireguard` (`edge/wireguard.secret.yaml`), public key 4nlZAPcuzUaBYc9Hq9B52NP6C8UxotSBfbU9HlQnNiQ=.
       # It takes the LAN address of the Gateway (the clients of the LAN and the pods come through it too), see the header of the chart app-edge
       edge:
