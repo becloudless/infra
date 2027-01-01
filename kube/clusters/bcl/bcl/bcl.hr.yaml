@@ -146,7 +146,7 @@ spec:
         values:
           loadBalancerIP: 192.168.61.0
           tunnel:
-            address: 10.99.0.253 # one per cluster on the edge nodes (`bcl.edge.destinations.bcl.address`)
+            cidr: 10.99.60.0/24 # 10.99.<vlan 60>.0/24, one block per cluster on the edge nodes (`bcl.edge.destinations.bcl.cidr`)
           nodes: # every edge node of lhl.tf (the addresses of edge.lhl.tf), shared with other clusters: a client sent to a node not listed here fails
             edge2:
               address: edge2.edge.lhl.tf
@@ -154,8 +154,8 @@ spec:
             edge3:
               address: edge3.edge.lhl.tf
               publicKey: "s93Z9PdY7ep/bRTB69/Uw46H9uibGPJxqdXuNdvqNCg=" # derived from the SSH host key of the group `edge` of lhl and the hostname (`wg show wg-edge public-key` on it)
-          tcp: # the ports of `bcl.edge.destinations.bcl` of the edge nodes: its `mail` (25, 465, 993, shared with other clusters) and its `tcpPorts` (4190)
+          tcp: # the ports of `bcl.edge.destinations.bcl` of the edge nodes: its `mail` (25, 465, 993, shared with other clusters) and its `tcpPorts` (4190); `lan`: the clients of the LAN reach them on 192.168.61.0 too
             smtp: {port: 25, backend: mailu-front-ext.mailu.svc.cluster.local:25}
-            submissions: {port: 465, backend: mailu-front-ext.mailu.svc.cluster.local:465}
-            imaps: {port: 993, backend: mailu-front-ext.mailu.svc.cluster.local:993}
-            managesieve: {port: 4190, backend: mailu-front-ext.mailu.svc.cluster.local:4190}
+            submissions: {port: 465, backend: mailu-front-ext.mailu.svc.cluster.local:465, lan: true}
+            imaps: {port: 993, backend: mailu-front-ext.mailu.svc.cluster.local:993, lan: true}
+            managesieve: {port: 4190, backend: mailu-front-ext.mailu.svc.cluster.local:4190, lan: true}
