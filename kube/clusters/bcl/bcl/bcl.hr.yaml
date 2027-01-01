@@ -116,6 +116,9 @@ spec:
           # the deploy key and the push webhook of the source `infra` of flux (repository of terraform/forgejo)
           fluxSource:
             repository: bcl/infra
+      # the runners of the workflows of forgejo (`.forgejo/workflows`), started on demand
+      forgejo-runner:
+        enabled: true
 
       # the mails of bcl.tf: received on the ports of edge2 (`tcp` of edge), sent by the relay of edge2 (from its address, the one of the MX)
       mailu:

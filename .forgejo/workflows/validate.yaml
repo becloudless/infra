@@ -1,0 +1,89 @@
+# The checks of this repository, on the runners of the app `forgejo-runner` of the cluster bcl. The jobs only reach Forgejo by its public address
+# and the internet (ports 80 and 443): no ssh, so the git sources `git@github.com:` are read over https. Nothing is decrypted, no secret is needed.
+# The jobs run in the image of nix, which has no node for `actions/checkout`: the repository is fetched with the token of the job.
+name: validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    sandbox = false
+
+jobs:
+  yaml:
+    runs-on: docker
+    container:
+      image: docker.io/nixos/nix:2.36.1
+    steps:
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: syntax
+        run: |
+          nix shell nixpkgs#yq-go --command bash -uo pipefail -c '
+            failed=0
+            while IFS= read -r -d "" file; do
+              yq eval-all true "$file" >/dev/null || { echo "::error file=$file::invalid yaml"; failed=1; }
+            done < <(git ls-files -z "*.yaml" "*.yml")
+            exit $failed
+          '
+
+  tofu:
+    runs-on: docker
+    container:
+      image: docker.io/nixos/nix:2.36.1
+    steps:
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: fmt and validate
+        run: |
+          # the modules of becloudless are public, their sources are `git@github.com:` for the maintainers
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config --global --add url."https://github.com/".insteadOf "ssh://git@github.com/" # the form tofu gives to git
+          nix shell nixpkgs#opentofu --command bash -euo pipefail -c '
+            tofu fmt -check -diff -recursive terraform
+            for dir in terraform/*/; do
+              echo "::group::$dir"
+              tofu -chdir="$dir" init -backend=false -input=false
+              tofu -chdir="$dir" validate
+              echo "::endgroup::"
+            done
+          '
+
+  nix:
+    runs-on: docker
+    container:
+      image: docker.io/nixos/nix:2.36.1
+    steps:
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: eval the systems
+        run: |
+          # the derivation of every system, without building it
+          for system in $(nix eval --raw ./nixos#nixosConfigurations --apply 'systems: builtins.concatStringsSep " " (builtins.attrNames systems)'); do
+            echo "::group::$system"
+            nix eval --raw "./nixos#nixosConfigurations.$system.config.system.build.toplevel.drvPath"
+            echo
+            echo "::endgroup::"
+          done
