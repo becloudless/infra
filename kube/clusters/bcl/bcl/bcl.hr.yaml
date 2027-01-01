@@ -40,9 +40,11 @@ spec:
         bcl:
           ref:
             branch: develop
-        # this repository, public: no deploy key
+        # this repository, read from the ssh service of forgejo inside the cluster with the deploy key of `fluxSource` (app forgejo)
         infra:
-          url: https://github.com/becloudless/infra.git
+          url: ssh://git@forgejo-ssh.forgejo/bcl/infra.git
+          secretRef:
+            name: forgejo-flux-source
           interval: 10m
           ref:
             branch: main
@@ -110,6 +112,10 @@ spec:
 
       forgejo:
         enabled: true
+        values:
+          # the deploy key and the push webhook of the source `infra` of flux (repository of terraform/forgejo)
+          fluxSource:
+            repository: bcl/infra
 
       # the mails of bcl.tf: received on the ports of edge2 (`tcp` of edge), sent by the relay of edge2 (from its address, the one of the MX)
       mailu:

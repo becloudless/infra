@@ -1,0 +1,5 @@
+# The namespace of the states of terraform/ (backend `kubernetes`: one Secret per state)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: terraform

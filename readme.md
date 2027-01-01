@@ -18,7 +18,12 @@ bcl nixos install --host <ip of the installer>
 The system is found by the VM uuid (`bcl.system.id.motherboardUuid`), the group host key is extracted from
 `nixos/modules/nixos/groups/bcl/default.secrets.yaml`.
 
-## TODO
+## Forgejo
 
-- `bcl.global.git.publicKey` of `nixos/modules/nixos/global/default.nix`: host key of `forgejo.bcl.tf` (placeholder).
-- `terraform/` is not created yet.
+Forgejo (`forgejo.bcl.tf`) is the source of this repository: flux reads `bcl/infra` with its deploy key, the machines
+pull it with the host key of their group (deploy keys of `terraform/forgejo`, derived from the encrypted keys).
+
+```bash
+cd terraform/forgejo && tofu init && tofu apply
+git push forgejo main # remote ssh://git@forgejo.bcl.tf/bcl/infra.git
+```
